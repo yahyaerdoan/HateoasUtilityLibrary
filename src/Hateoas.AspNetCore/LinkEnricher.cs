@@ -18,11 +18,11 @@ internal sealed class LinkEnricher(IEnumerable<ILinkProvider> providers, LinkGen
 
     public void Enrich(object body, HttpContext httpContext)
     {
-        foreach (var resource in ObjectGraph.FindResources(body, type => ProvidersFor(type).Length > 0))
+        foreach (var (resource, ancestors) in ObjectGraph.FindResources(body, type => ProvidersFor(type).Length > 0))
         {
             var providers = ProvidersFor(resource.GetType());
 
-            var builder = new HateoasLinkBuilder(linkGenerator, httpContext, options.Value);
+            var builder = new HateoasLinkBuilder(linkGenerator, httpContext, options.Value) { Ancestors = ancestors };
             foreach (var provider in providers)
             {
                 provider.AddLinks(resource, builder);

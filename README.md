@@ -37,6 +37,9 @@ app.MapGroup(string.Empty).WithHateoas();   // every endpoint mapped under the g
 6. **201 Created** sets `Location` when the endpoint declares `.WithCreatedLocation("GetXById")`. **Paged GET collections** get an
    RFC 8288 `Link` header (`prev` / `next` / `first` / `last`) from `PageInfoSelector` and the `index` / `size` query names.
 7. Opt an endpoint out (file download, webhook) with `.WithoutHateoas()`.
+8. **A child can read its parent** (2.3). `links.Parent<T>()` is the nearest object of type `T` that contains the resource in the
+   response body (the order a line is listed in), or null when there is none. A line's "remove" link can then follow the order's
+   state and owner without copying them onto every line.
 
 ```csharp
 public sealed class OrderLinks : LinkProvider<OrderResponse>
