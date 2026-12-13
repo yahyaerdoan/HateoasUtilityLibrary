@@ -5,7 +5,7 @@
     <PackageId>Hateoas.AspNetCore.OpenApi</PackageId>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <Title>Hateoas - OpenAPI</Title>
-    <Version>2.2.0</Version>
+    <Version>2.3.0</Version>
     <Product>Hateoas.AspNetCore.OpenApi</Product>
     <Description>Microsoft.AspNetCore.OpenApi support for Hateoas: documents HAL "_links" as written (a map of links by relation plus "curies") instead of the empty object the schema generator sees through the custom converter.</Description>
     <PackageTags>Hateoas HAL Hypermedia REST AspNetCore OpenApi Links</PackageTags>

@@ -4,18 +4,19 @@ using System.Reflection;
 
 namespace Hateoas.AspNetCore;
 
-/// <summary>Walks a response body (envelopes, lists, pages, nested DTOs) and yields every resource in it once.</summary>
+/// <summary>Walks a response body (envelopes, lists, pages, nested DTOs) and yields every resource in it once,
+/// with the objects that contain it, outermost first.</summary>
 internal static class ObjectGraph
 {
     private const int MaxDepth = 16;
 
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> Properties = new();
 
-    public static IReadOnlyList<object> FindResources(object root, Func<Type, bool> isResource)
+    public static IReadOnlyList<(object Resource, object[] Ancestors)> FindResources(object root, Func<Type, bool> isResource)
     {
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
-        var found = new List<object>();
-        Visit(root, 0, visited, found, isResource);
+        var found = new List<(object, object[])>();
+        Visit(root, 0, [], visited, found, isResource);
         return found;
     }
 
@@ -41,7 +42,7 @@ internal static class ObjectGraph
             || underlying.Namespace?.StartsWith("System.Text.Json", StringComparison.Ordinal) == true;
     }
 
-    private static void Visit(object? value, int depth, HashSet<object> visited, List<object> found, Func<Type, bool> isResource)
+    private static void Visit(object? value, int depth, List<object> path, HashSet<object> visited, List<(object, object[])> found, Func<Type, bool> isResource)
     {
         if (value is null || depth > MaxDepth || IsScalar(value.GetType()) || (!value.GetType().IsValueType && !visited.Add(value)))
         {
@@ -50,14 +51,21 @@ internal static class ObjectGraph
 
         if (isResource(value.GetType()))
         {
-            found.Add(value);
+            found.Add((value, [.. path]));
         }
 
+        path.Add(value);
+        VisitChildren(value, depth, path, visited, found, isResource);
+        path.RemoveAt(path.Count - 1);
+    }
+
+    private static void VisitChildren(object value, int depth, List<object> path, HashSet<object> visited, List<(object, object[])> found, Func<Type, bool> isResource)
+    {
         if (value is IDictionary dictionary)
         {
             foreach (var item in dictionary.Values)
             {
-                Visit(item, depth + 1, visited, found, isResource);
+                Visit(item, depth + 1, path, visited, found, isResource);
             }
 
             return;
@@ -67,7 +75,7 @@ internal static class ObjectGraph
         {
             foreach (var item in items)
             {
-                Visit(item, depth + 1, visited, found, isResource);
+                Visit(item, depth + 1, path, visited, found, isResource);
             }
 
             return;
@@ -75,7 +83,7 @@ internal static class ObjectGraph
 
         foreach (var property in Properties.GetOrAdd(value.GetType(), ReadableProperties))
         {
-            Visit(property.GetValue(value), depth + 1, visited, found, isResource);
+            Visit(property.GetValue(value), depth + 1, path, visited, found, isResource);
         }
     }
 

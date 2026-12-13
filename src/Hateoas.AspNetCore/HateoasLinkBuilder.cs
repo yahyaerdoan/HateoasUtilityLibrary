@@ -44,6 +44,28 @@ public sealed class HateoasLinkBuilder
     /// <summary>The caller; decide action links with it so a client is never offered something it would be refused.</summary>
     public ClaimsPrincipal User => HttpContext.User;
 
+    /// <summary>The objects in the response body that contain this resource, outermost first.</summary>
+    internal IReadOnlyList<object> Ancestors { get; init; } = [];
+
+    /// <summary>
+    /// The nearest object of type <typeparamref name="T"/> that contains this resource in the response body, such as the
+    /// order a line is listed in, or null when the resource isn't inside one. Lets a child's links depend on its parent's
+    /// state and owner without copying them onto every child.
+    /// </summary>
+    public T? Parent<T>()
+        where T : class
+    {
+        for (var index = Ancestors.Count - 1; index >= 0; index--)
+        {
+            if (Ancestors[index] is T parent)
+            {
+                return parent;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Adds the "self" (GET) link.</summary>
     public HateoasLinkBuilder Self(string routeName, object? routeValues = null)
         => Add(LinkRelations.Self, routeName, HttpMethods.Get, routeValues);
